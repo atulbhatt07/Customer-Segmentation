@@ -46,41 +46,45 @@ def generate_pdf_report(
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
+    def write_block(height: float, text: str) -> None:
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(
+            pdf.epw,
+            height,
+            _pdf_safe(text),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+
     # Title Banner
     pdf.set_font("Helvetica", "B", 18)
-    pdf.cell(0, 10, _pdf_safe("Customer Segmentation & Targeted Marketing Report"), ln=True)
+    write_block(10, "Customer Segmentation & Targeted Marketing Report")
     pdf.set_font("Helvetica", "", 10)
     generated_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    pdf.cell(0, 6, _pdf_safe(f"Dataset: {dataset_name}  |  Generated: {generated_ts}"), ln=True)
+    write_block(6, f"Dataset: {dataset_name}  |  Generated: {generated_ts}")
     pdf.ln(4)
 
     # 1. Dataset & Quality Summary
     pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 8, "1. Dataset Overview & Data Quality", ln=True)
+    write_block(8, "1. Dataset Overview & Data Quality")
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(
-        0,
+    write_block(
         5.5,
-        _pdf_safe(
-            f"Records analyzed: {val_report.row_count:,} | Features: {val_report.col_count} | "
-            f"Missing cells: {val_report.missing_cells:,} ({val_report.missing_pct:.2f}%) | "
-            f"Duplicate rows remaining: {val_report.duplicate_count:,}."
-        ),
+        f"Records analyzed: {val_report.row_count:,} | Features: {val_report.col_count} | "
+        f"Missing cells: {val_report.missing_cells:,} ({val_report.missing_pct:.2f}%) | "
+        f"Duplicate rows remaining: {val_report.duplicate_count:,}.",
     )
     pdf.ln(3)
 
     # 2. Methodology & Model Comparison
     pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 8, "2. Clustering Methodology & Evaluation", ln=True)
+    write_block(8, "2. Clustering Methodology & Evaluation")
     pdf.set_font("Helvetica", "", 10)
     if clustering_results:
         active = clustering_results.get("active_model_name", "K-Means")
-        pdf.multi_cell(
-            0,
+        write_block(
             5.5,
-            _pdf_safe(
-                f"Active Model: {active}. {clustering_results.get('recommendation_reason', '')}"
-            ),
+            f"Active Model: {active}. {clustering_results.get('recommendation_reason', '')}",
         )
         pdf.ln(2)
         comp_df: pd.DataFrame = clustering_results["comparison_df"]
@@ -88,20 +92,16 @@ def generate_pdf_report(
             sil = f"{mrow['silhouette']:.3f}" if pd.notna(mrow["silhouette"]) else "N/A"
             db = f"{mrow['davies_bouldin']:.3f}" if pd.notna(mrow["davies_bouldin"]) else "N/A"
             ch = f"{mrow['calinski_harabasz']:.1f}" if pd.notna(mrow["calinski_harabasz"]) else "N/A"
-            pdf.cell(
-                0,
+            write_block(
                 5.5,
-                _pdf_safe(
-                    f"  - {mrow['Model']}: Clusters={int(mrow['n_clusters'])}, Noise={int(mrow['noise_points'])}, "
-                    f"Silhouette={sil}, Davies-Bouldin={db}, Calinski-Harabasz={ch}"
-                ),
-                ln=True,
+                f"  - {mrow['Model']}: Clusters={int(mrow['n_clusters'])}, Noise={int(mrow['noise_points'])}, "
+                f"Silhouette={sil}, Davies-Bouldin={db}, Calinski-Harabasz={ch}",
             )
     pdf.ln(3)
 
     # 3. Customer Segment Profiles
     pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 8, "3. Customer Segment Profiles", ln=True)
+    write_block(8, "3. Customer Segment Profiles")
     pdf.set_font("Helvetica", "", 9.5)
     for _, prow in profiles_df.iterrows():
         parts = [f"{prow['Segment']}: {int(prow['Customers']):,} customers ({prow['Share (%)']}%)"]
@@ -113,23 +113,23 @@ def generate_pdf_report(
             parts.append(f"Freq {prow['Avg Purchase Frequency']:.1f}/yr")
         if "Avg Recency (Days)" in prow:
             parts.append(f"Recency {prow['Avg Recency (Days)']:.0f}d")
-        pdf.multi_cell(0, 5.2, _pdf_safe("  * " + " | ".join(parts)))
+        write_block(5.2, "  * " + " | ".join(parts))
     pdf.ln(3)
 
     # 4. Targeted Marketing Playbooks
     pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 8, "4. Targeted Marketing Recommendations", ln=True)
+    write_block(8, "4. Targeted Marketing Recommendations")
     for pb in playbooks:
         pdf.set_font("Helvetica", "B", 10.5)
-        pdf.cell(0, 6.5, _pdf_safe(f"{pb['segment']} - {pb['objective']}"), ln=True)
+        write_block(6.5, f"{pb['segment']} - {pb['objective']}")
         pdf.set_font("Helvetica", "", 9.5)
         for m in pb["measured_behavior"][:3]:
-            pdf.multi_cell(0, 5, _pdf_safe(f"    [Measured] {m}"))
+            write_block(5, f"    [Measured] {m}")
         for t in pb["recommended_tactics"]:
-            pdf.multi_cell(0, 5, _pdf_safe(f"    [Action] {t}"))
+            write_block(5, f"    [Action] {t}")
         pdf.ln(1.5)
 
-    output = pdf.output(dest="S")
+    output = pdf.output()
     if isinstance(output, str):
         return output.encode("latin-1")
     return bytes(output)
