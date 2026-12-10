@@ -1,0 +1,6 @@
+{
+  "name": "Customer Segmentation for Targeted Marketing",
+  "description": "Industry-grade Customer Segmentation & Targeted Marketing ML Analytics Studio with interactive clustering, EDA, persona profiling, and downloadable Python/Streamlit project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
